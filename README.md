@@ -20,6 +20,7 @@ or:
 - `Q/E`: rotate camera
 - `Z/X`: zoom
 - `B`: buy a new resident and place another cottage slot
+- `L`: buy an archer tower
 - `T`: buy equipment
 - `F`: repair the palisade wall
 - `R`: force the next attack wave
@@ -38,6 +39,8 @@ The prototype runs without these files by falling back to colored primitives. La
 - `assets/models/buildings/well.obj`
 - `assets/models/buildings/field_patch.obj`
 - `assets/models/defense/palisade_wall.obj`
+- `assets/models/defense/archer_tower.obj`
+- `assets/models/projectiles/arrow.obj`
 - `assets/models/people/villager.obj`
 - `assets/models/attackers/night_stalker.obj`
 - `assets/models/attackers/stone_brute.obj`

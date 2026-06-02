@@ -11,6 +11,7 @@ import org.joml.Vector3f;
 
 import static org.lwjgl.glfw.GLFW.GLFW_KEY_B;
 import static org.lwjgl.glfw.GLFW.GLFW_KEY_F;
+import static org.lwjgl.glfw.GLFW.GLFW_KEY_L;
 import static org.lwjgl.glfw.GLFW.GLFW_KEY_R;
 import static org.lwjgl.glfw.GLFW.GLFW_KEY_T;
 
@@ -32,15 +33,28 @@ public final class GameWorld {
             new Vector3f(-7.5f, 0.0f, 1.4f),
             new Vector3f(7.5f, 0.0f, 1.4f)
     };
+    private static final Vector3f[] TOWER_SLOTS = {
+            new Vector3f(-9.4f, 0.0f, -9.4f),
+            new Vector3f(9.4f, 0.0f, -9.4f),
+            new Vector3f(-9.4f, 0.0f, 9.4f),
+            new Vector3f(9.4f, 0.0f, 9.4f),
+            new Vector3f(0.0f, 0.0f, -9.6f),
+            new Vector3f(0.0f, 0.0f, 9.6f),
+            new Vector3f(-9.6f, 0.0f, 0.0f),
+            new Vector3f(9.6f, 0.0f, 0.0f)
+    };
 
     private final Random random = new Random(42);
     private final VillageEconomy economy = new VillageEconomy();
     private final List<RenderableInstance> scenery = new ArrayList<>();
     private final List<RenderableInstance> fenceSections = new ArrayList<>();
+    private final List<ArcherTower> archerTowers = new ArrayList<>();
+    private final List<ArrowProjectile> arrows = new ArrayList<>();
     private final List<Resident> residents = new ArrayList<>();
     private final List<Attacker> attackers = new ArrayList<>();
     private final List<RenderableInstance> scratchRenderables = new ArrayList<>();
     private int nextHouseSlot;
+    private int nextTowerSlot;
     private float waveTimer = 8.0f;
     private boolean waveActive;
     private String message = "Ready";
@@ -73,6 +87,8 @@ public final class GameWorld {
             residents.get(i).update(dt, i);
         }
 
+        updateArcherTowers(dt);
+        updateArrows(dt);
         updateAttackers(dt);
     }
 
@@ -82,6 +98,12 @@ public final class GameWorld {
         for (Resident resident : residents) {
             scratchRenderables.add(resident.instance());
         }
+        for (ArcherTower archerTower : archerTowers) {
+            scratchRenderables.add(archerTower.instance());
+        }
+        for (ArrowProjectile arrow : arrows) {
+            scratchRenderables.add(arrow.instance());
+        }
         for (Attacker attacker : attackers) {
             scratchRenderables.add(attacker.instance());
         }
@@ -90,10 +112,11 @@ public final class GameWorld {
 
     public String statusLine() {
         return String.format(Locale.ROOT,
-                "Village Siege Prototype | Coins %d | Pop %d | Gear %d | Fence %.0f%% | Core %.0f%% | Wave %d | %s | B resident, T gear, F repair, R wave",
+                "Village Siege Prototype | Coins %d | Pop %d | Gear %d | Towers %d | Fence %.0f%% | Core %.0f%% | Wave %d | %s | B resident, L tower, T gear, F repair, R wave",
                 Math.round(economy.coins()),
                 residents.size(),
                 economy.equipment(),
+                archerTowers.size(),
                 economy.fenceIntegrity(),
                 economy.villageCoreHealth(),
                 economy.wave(),
@@ -122,6 +145,18 @@ public final class GameWorld {
             }
         }
 
+        if (input.keyPressed(GLFW_KEY_L)) {
+            int cost = towerCost();
+            if (nextTowerSlot >= TOWER_SLOTS.length) {
+                setMessage("All tower slots are occupied");
+            } else if (economy.spend(cost)) {
+                addArcherTower(0.0f);
+                setMessage("Archer tower built (-" + cost + ")");
+            } else {
+                setMessage("Need " + cost + " coins for tower");
+            }
+        }
+
         if (input.keyPressed(GLFW_KEY_F)) {
             if (economy.fenceIntegrity() >= 100.0f) {
                 setMessage("Fence already repaired");
@@ -147,12 +182,20 @@ public final class GameWorld {
         int fightingTargets = 0;
 
         for (Attacker attacker : attackers) {
+            if (!attacker.isAlive()) {
+                continue;
+            }
+
             if (canDefendersReach(attacker, fenceStanding)) {
                 fightingTargets++;
             }
         }
 
         for (Attacker attacker : attackers) {
+            if (!attacker.isAlive()) {
+                continue;
+            }
+
             boolean atCore = attacker.position().distance(VILLAGE_CORE) < 1.65f;
 
             if (fenceStanding && !isInsideFence(attacker.position())) {
@@ -216,6 +259,10 @@ public final class GameWorld {
                 new Vector3f(0.33f, 0.55f, 0.30f)));
 
         buildFence();
+        addArcherTower(0.15f);
+        addArcherTower(0.70f);
+        addArcherTower(0.40f);
+        addArcherTower(0.95f);
 
         addScenery(AssetId.TOWN_HALL, 0.0f, 0.0f, 3.3f, 2.5f, 3.3f, 0.0f, new Vector3f(0.58f, 0.45f, 0.32f));
         addScenery(AssetId.WORKSHOP, -3.7f, -5.6f, 2.8f, 1.8f, 2.4f, 0.2f, new Vector3f(0.48f, 0.39f, 0.35f));
@@ -288,6 +335,14 @@ public final class GameWorld {
         addScenery(AssetId.COTTAGE_HOUSE, slot.x, slot.z, 2.5f, 1.65f, 2.2f, 0.15f * nextHouseSlot, new Vector3f(0.50f, 0.37f, 0.27f));
     }
 
+    private void addArcherTower(float initialReloadOffset) {
+        if (nextTowerSlot >= TOWER_SLOTS.length) {
+            return;
+        }
+
+        archerTowers.add(new ArcherTower(TOWER_SLOTS[nextTowerSlot++], initialReloadOffset));
+    }
+
     private void addResident(boolean nearNewestHouse) {
         Vector3f home;
         if (nearNewestHouse && nextHouseSlot > 0) {
@@ -357,8 +412,29 @@ public final class GameWorld {
         return Math.max(min, Math.min(max, value));
     }
 
+    private void updateArcherTowers(float dt) {
+        for (ArcherTower archerTower : archerTowers) {
+            archerTower.update(attackers, arrows, dt);
+        }
+    }
+
+    private void updateArrows(float dt) {
+        Iterator<ArrowProjectile> iterator = arrows.iterator();
+        while (iterator.hasNext()) {
+            ArrowProjectile arrow = iterator.next();
+            arrow.update(dt);
+            if (arrow.expired()) {
+                iterator.remove();
+            }
+        }
+    }
+
     private int residentCost() {
         return 30 + residents.size() * 5;
+    }
+
+    private int towerCost() {
+        return 70 + archerTowers.size() * 25;
     }
 
     private void setMessage(String message) {
