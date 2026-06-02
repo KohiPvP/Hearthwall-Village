@@ -26,7 +26,7 @@ or:
 - `R`: force the next attack wave
 - `Esc`: close
 
-The window title is the temporary HUD: coins, population, equipment, fence integrity, village core health, wave, and the last action result.
+The in-game HUD shows coins and population. The window title still carries debug status for equipment, towers, fence integrity, village core health, wave, and the last action result.
 
 ## Referenced model assets
 

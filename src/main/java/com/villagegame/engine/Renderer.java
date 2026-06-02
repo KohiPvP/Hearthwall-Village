@@ -52,6 +52,7 @@ public final class Renderer implements AutoCloseable {
 
     private final ModelRepository models;
     private final ShaderProgram shader;
+    private final HudRenderer hudRenderer;
     private final Matrix4f projection = new Matrix4f();
     private final Matrix4f view = new Matrix4f();
     private final Matrix4f model = new Matrix4f();
@@ -60,10 +61,12 @@ public final class Renderer implements AutoCloseable {
     public Renderer(ModelRepository models) {
         this.models = models;
         this.shader = new ShaderProgram(VERTEX_SHADER, FRAGMENT_SHADER);
+        this.hudRenderer = new HudRenderer();
         glClearColor(0.55f, 0.72f, 0.92f, 1.0f);
     }
 
-    public void render(List<RenderableInstance> instances, Camera camera, int framebufferWidth, int framebufferHeight) {
+    public void render(List<RenderableInstance> instances, Camera camera, int framebufferWidth, int framebufferHeight,
+                       int coins, int population) {
         int width = Math.max(1, framebufferWidth);
         int height = Math.max(1, framebufferHeight);
 
@@ -84,10 +87,13 @@ public final class Renderer implements AutoCloseable {
             shader.setVector3f("uColor", instance.color());
             models.mesh(instance.asset()).render();
         }
+
+        hudRenderer.render(width, height, coins, population);
     }
 
     @Override
     public void close() {
+        hudRenderer.close();
         shader.close();
         models.close();
     }

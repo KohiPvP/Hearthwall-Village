@@ -123,6 +123,14 @@ public final class GameWorld {
                 message);
     }
 
+    public int coinCount() {
+        return Math.round(economy.coins());
+    }
+
+    public int populationCount() {
+        return residents.size();
+    }
+
     private void handleActions(Input input) {
         if (input.keyPressed(GLFW_KEY_B)) {
             int cost = residentCost();

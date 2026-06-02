@@ -25,6 +25,8 @@ import static org.lwjgl.opengl.GL20.glGetUniformLocation;
 import static org.lwjgl.opengl.GL20.glLinkProgram;
 import static org.lwjgl.opengl.GL20.glShaderSource;
 import static org.lwjgl.opengl.GL20.glUniform3f;
+import static org.lwjgl.opengl.GL20.glUniform2f;
+import static org.lwjgl.opengl.GL20.glUniform4f;
 import static org.lwjgl.opengl.GL20.glUniformMatrix4fv;
 import static org.lwjgl.opengl.GL20.glUseProgram;
 
@@ -63,6 +65,14 @@ public final class ShaderProgram implements AutoCloseable {
 
     public void setVector3f(String name, Vector3f vector) {
         glUniform3f(uniformLocation(name), vector.x, vector.y, vector.z);
+    }
+
+    public void setVector2f(String name, float x, float y) {
+        glUniform2f(uniformLocation(name), x, y);
+    }
+
+    public void setVector4f(String name, float x, float y, float z, float w) {
+        glUniform4f(uniformLocation(name), x, y, z, w);
     }
 
     private int uniformLocation(String name) {

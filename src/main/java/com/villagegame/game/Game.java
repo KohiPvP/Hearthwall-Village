@@ -53,7 +53,13 @@ public final class Game {
             camera.update(input, dt);
             world.update(input, dt);
 
-            renderer.render(world.renderables(), camera, window.framebufferWidth(), window.framebufferHeight());
+            renderer.render(
+                    world.renderables(),
+                    camera,
+                    window.framebufferWidth(),
+                    window.framebufferHeight(),
+                    world.coinCount(),
+                    world.populationCount());
             window.swapBuffers();
 
             titleTimer -= dt;
